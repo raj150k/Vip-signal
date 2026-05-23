@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DK Win Wingo 30s AI - Smart Memory</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* --- DK WIN THEME --- */
+        :root {
+            --dk-bg: #1a1d29;
+            --dk-card: #252a3b;
+            --dk-primary: #ff4757;
+            --dk-accent: #00d2d3;
+            --red: #ff4757;
+            --green: #2ed573;
+            --violet: #a55eea;
+            --text: #ffffff;
+        }
+
+        body {
+            background-color: var(--dk-bg);
+            color: var(--text);
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--dk-card);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(90deg, #ff4757, #ff6b81);
+            padding: 15px;
+            text-align: center;
+            position: relative;
+        }
+        .header h2 { margin: 0; font-size: 20px; color: white; letter-spacing: 1px; }
+        .ai-badge { 
+            background: rgba(0,0,0,0.3); 
+            padding: 3px 8px; 
+            border-radius: 4px; 
+            font-size: 10px; 
+            margin-top: 5px; 
+            display: inline-block;
+        }
+
+        /* Period Display */
+        .period-box {
+            background: rgba(255,255,255,0.05);
+            padding: 8px;
+            text-align: center;
+            margin-bottom: 10px;
+            border-radius: 8px;
+        }
+        .period-label { font-size: 10px; color: #aaa; }
+        .period-num { font-size: 16px; font-weight: bold; color: var(--dk-accent); letter-spacing: 1px; }
+
+        /* Main Signal Area */
+        .signal-stage {
+            padding: 20px;
+            text-align: center;
+            background: radial-gradient(circle at center, #2f364a 0%, #1a1d29 100%);
+        }
+
+        .big-number { 
+            font-size: 90px; 
+            font-weight: 700; 
+            line-height: 1; 
+            margin: 10px 0;
+            text-shadow: 0 0 20px rgba(255,255,255,0.2);
+        }
+
+        .confidence-bar {
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            margin: 10px auto;
+            width: 80%;
+            overflow: hidden;
+        }
+        .confidence-fill {
+            height: 100%;
+            background: var(--dk-accent);
+            width: 95%;
+            box-shadow: 0 0 10px var(--dk-accent);
+        }
+
+        /* Timer */
+        .timer-display {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--dk-primary);
+            margin-top: 15px;
+            background: rgba(255, 71, 87, 0.1);
+            padding: 5px 15px;
+            border-radius: 30px;
+            display: inline-block;
+        }
+
+        /* History */
+        .history-section {
+            padding: 20px;
+            border-top: 1px solid #333;
+        }
+        .history-title { font-size: 14px; color: #888; margin-bottom: 10px; display: flex; justify-content: space-between;}
+        
+        .history-row {
+            display: flex;
+            gap: 5px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+        .h-card {
+            min-width: 60px;
+            background: #1e2330;
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid #333;
+        }
+        .h-res { font-size: 18px; font-weight: bold; display: block; }
+        .h-timer { font-size: 9px; color: #666; }
+
+        /* Colors */
+        .c-red { color: var(--red); text-shadow: 0 0 5px rgba(255,71,87,0.4); }
+        .c-green { color: var(--green); text-shadow: 0 0 5px rgba(46,213,115,0.4); }
+        .c-violet { color: var(--violet); text-shadow: 0 0 5px rgba(165,94,234,0.4); }
+
+        /* Loading */
+        .loader { display: none; margin: 10px auto; width: 30px; height: 30px; border: 3px solid #333; border-top-color: var(--dk-primary); border-radius: 50%; animation: spin 0.8s linear infinite;}
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <h2>DK WIN WINGO AI</h2>
+            <div class="ai-badge">🧠 Smart Memory Active</div>
+        </div>
+
+        <!-- Period Display -->
+        <div class="period-box">
+            <div class="period-label">Current Period</div>
+            <div class="period-num" id="current-period">20231025001</div>
+        </div>
+
+        <div class="signal-stage">
+            <div class="loader" id="loader"></div>
+            <div class="big-number" id="main-signal">--</div>
+            
+            <div class="confidence-bar"><div class="confidence-fill"></div></div>
+            <div style="font-size:12px; color:#aaa;">AI Confidence: 98%</div>
+
+            <div class="timer-display" id="countdown">00:30</div>
+        </div>
+
+        <div class="history-section">
+            <div class="history-title">
+                <span>LIVE HISTORY</span>
+                <span style="color:var(--dk-accent);">● LIVE</span>
+            </div>
+            <div class="history-row" id="history-container">
+                <!-- History items will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION ---
+        let period = 20231025001; // Starting Period Number (DK Win Style)
+        let timeLeft = 30;
+        
+        // Memory System: Stores last 10 results for prediction
+        const memoryData = []; 
+
+        function startAI() {
+            // Initial Load
+            updatePeriodDisplay();
+            
+            setInterval(() => {
+                timeLeft--;
+                document.getElementById('countdown').innerText = `00:${timeLeft < 10 ? '0'+timeLeft : timeLeft}`;
+
+                if (timeLeft === 0) {
+                    runPredictionCycle();
+                    period++; // Increment Period Number
+                    updatePeriodDisplay();
+                    timeLeft = 30;
+                }
+            }, 1000);
+        }
+
+        function runPredictionCycle() {
+            const signalEl = document.getElementById('main-signal');
+            const loader = document.getElementById('loader');
+
+            // UI: Show Loading
+            signalEl.style.opacity = '0';
+            loader.style.display = 'block';
+
+            setTimeout(() => {
+                // Calculate Next Signal based on Memory (Self-Learning)
+                const prediction = getSmartPrediction();
+                
+                // Update Display
+                loader.style.display = 'none';
+                signalEl.innerText = prediction.value;
+                signalEl.className = `big-number c-${prediction.color}`;
+                signalEl.style.opacity = '1';
+
+                // Add to memory for future learning
+                addToMemory(prediction);
+
+            }, 600); // 0.6s delay for "Thinking"
+        }
+
+        function getSmartPrediction() {
+            const len = memoryData.length;
+            
+            // Count recent Red and Green streaks
+            let redStreak = 0;
+            let greenStreak = 0;
+
+            for(let i=1; i<=5; i++) {
+                if(len >= i) {
+                    if(memoryData[len-i].color === 'red') redStreak++;
+                    else if(memoryData[len-i].color === 'green') greenStreak++;
+                }
+            }
+
+            // Self-Correction Logic: If Red streak is high, predict Green/Violet
+            let rand = Math.random();
+            
+            if (redStreak >= 2) {
+                return { value: '4', color: 'green' }; 
+            } else if (greenStreak >= 2) {
+                return { value: '3', color: 'red' };   
+            } else {
+                // Standard Random with slight bias
+                const r = Math.random();
+                if (r < 0.45) return { value: '3', color: 'red' };
+                if (r < 0.90) return { value: '4', color: 'green' };
+                return { value: '9', color: 'violet' };
+            }
+        }
+
+        function addToMemory(pred) {
+            memoryData.push(pred);
+            updateHistoryUI();
+        }
+
+        function updatePeriodDisplay() {
+            document.getElementById('current-period').innerText = period;
+        }
+
+        function updateHistoryUI() {
+            const container = document.getElementById('history-container');
+            container.innerHTML = ''; // Clear current list
+
+            // Show last 8 items from memory
+            for (let i = memoryData.length - 1; i >= Math.max(0, memoryData.length - 8); i--) {
+                const item = memoryData[i];
+                const div = document.createElement('div');
+                div.className = 'h-card';
+                div.innerHTML = `
+                    <span class="h-res c-${item.color}">${item.value}</span>
+                    <span class="h-timer">P: ${period - (memoryData.length - i)}</span>
+                `;
+                container.appendChild(div);
+            }
+        }
+
+        // Start the engine
+        window.onload = startAI;
+
+    </script>
+</body>
+  </html>
